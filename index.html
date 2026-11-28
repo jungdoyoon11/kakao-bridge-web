@@ -678,6 +678,79 @@
 
   .btn.primary:hover { filter: brightness(0.95); }
 
+  /* ---------- 숨긴 방 관리 모달 ---------- */
+
+  .restore-sheet { width: min(480px, 100%); }
+
+  .restore-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: min(46vh, 320px);
+    overflow-y: auto;
+    margin: 0 0 14px;
+    padding: 2px;
+    overscroll-behavior: contain;
+  }
+
+  .restore-empty {
+    padding: 18px 12px;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    background: var(--panel-2);
+    font-size: 12.5px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .restore-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel-2);
+  }
+
+  .restore-main {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .restore-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .restore-note {
+    flex: 0 0 auto;
+    font-size: 10.5px;
+    color: var(--muted-2);
+    white-space: nowrap;
+  }
+
+  .restore-btn {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    border: 1px solid rgba(254, 229, 0, 0.32);
+    border-radius: 9px;
+    background: rgba(254, 229, 0, 0.1);
+    color: var(--kakao);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .restore-btn:hover { background: rgba(254, 229, 0, 0.2); }
+
   .test-result {
     margin-top: 12px;
     padding: 9px 11px;
@@ -995,6 +1068,23 @@
     </div>
 
     <div class="test-result" id="testResult"></div>
+  </div>
+</div>
+
+<div class="modal" id="restoreModal" hidden>
+  <div class="sheet restore-sheet" role="dialog" aria-modal="true" aria-labelledby="restoreTitle">
+    <h3 id="restoreTitle">숨긴 방 관리</h3>
+    <p class="sub">
+      대시보드에서 나간(숨긴) 방입니다. 복구할 방만 골라서 다시 표시할 수 있어요.<br>
+      복구해도 이 대시보드 목록에만 다시 나타나고, 카카오톡 대화는 그대로 남아 있습니다.
+    </p>
+
+    <div class="restore-list" id="restoreList" role="list"></div>
+
+    <div class="sheet-actions">
+      <button class="btn" id="btnRestoreAll" type="button">전체 복구</button>
+      <button class="btn primary" id="btnRestoreClose" type="button">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -1791,11 +1881,126 @@
     toast('방 이름을 변경했습니다');
   }
 
+  function hiddenRoomKeys() {
+    var keys = [];
+    var map = state.hiddenRooms || {};
+    for (var key in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, key)) continue;
+      if (!map[key]) continue;
+      keys.push(key);
+    }
+    return keys;
+  }
+
+  function hiddenRoomEntry(key) {
+    var room = findRoom(key) || findRoom(roomKey(key));
+    return {
+      key: key,
+      room: room,
+      name: displayRoomName(room || key),
+      isGroup: room ? !!room.isGroupChat : null,
+      lastAt: room ? timeValue(room.lastAt) : 0
+    };
+  }
+
+  function renderRestoreList() {
+    var box = el.restoreList;
+    if (!box) return;
+    box.textContent = '';
+
+    var entries = [];
+    var keys = hiddenRoomKeys();
+    for (var k = 0; k < keys.length; k++) entries.push(hiddenRoomEntry(keys[k]));
+
+    entries.sort(function (a, b) {
+      if (b.lastAt !== a.lastAt) return b.lastAt - a.lastAt;
+      return String(a.name).localeCompare(String(b.name), 'ko');
+    });
+
+    if (!entries.length) {
+      var empty = document.createElement('div');
+      empty.className = 'restore-empty';
+      empty.innerHTML = '<div><strong>숨긴 방이 없습니다</strong><br>대시보드 목록에 모든 방이 표시되고 있습니다.</div>';
+      box.appendChild(empty);
+      return;
+    }
+
+    for (var i = 0; i < entries.length; i++) {
+      box.appendChild(restoreRow(entries[i]));
+    }
+  }
+
+  function restoreRow(entry) {
+    var row = document.createElement('div');
+    row.className = 'restore-item';
+    row.setAttribute('role', 'listitem');
+
+    var main = document.createElement('div');
+    main.className = 'restore-main';
+
+    var name = document.createElement('span');
+    name.className = 'restore-name';
+    name.textContent = entry.name || entry.key;
+    name.title = entry.name || entry.key;
+    main.appendChild(name);
+
+    if (entry.isGroup === null) {
+      var note = document.createElement('span');
+      note.className = 'restore-note';
+      note.textContent = '서버 목록에 없음';
+      note.title = entry.key;
+      main.appendChild(note);
+    } else {
+      var type = document.createElement('span');
+      type.className = 'room-type' + (entry.isGroup ? ' group' : '');
+      type.textContent = entry.isGroup ? '그룹' : '1:1';
+      main.appendChild(type);
+    }
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'restore-btn';
+    btn.textContent = '복구';
+    btn.setAttribute('aria-label', (entry.name || entry.key) + ' 방 복구');
+    btn.addEventListener('click', function () { restoreRoomEntry(entry.key); });
+
+    row.appendChild(main);
+    row.appendChild(btn);
+    return row;
+  }
+
+  function openRestoreModal() {
+    if (!el.restoreModal) return;
+    if (!hiddenRoomKeys().length) {
+      toast('숨긴 방이 없습니다');
+      renderRooms();
+      return;
+    }
+    renderRestoreList();
+    el.restoreModal.hidden = false;
+  }
+
+  function closeRestoreModal() {
+    if (el.restoreModal) el.restoreModal.hidden = true;
+  }
+
+  function restoreRoomEntry(key) {
+    if (!key || !state.hiddenRooms) return;
+    var name = displayRoomName(findRoom(key) || key);
+    delete state.hiddenRooms[key];
+    saveSettings();
+    renderRooms();
+    renderRestoreList();
+    if (!hiddenRoomKeys().length) closeRestoreModal();
+    toast(name + ' 방을 복구했습니다');
+  }
+
   function restoreHiddenRooms() {
     state.hiddenRooms = {};
     saveSettings();
     renderRooms();
     renderChat();
+    closeRestoreModal();
     toast('숨긴 방을 모두 복구했습니다');
   }
 
@@ -1804,13 +2009,12 @@
     list.textContent = '';
 
     var visibleRooms = [];
-    var hiddenCount = 0;
+    var hiddenCount = hiddenRoomKeys().length;
     var counts = { all: 0, direct: 0, group: 0 };
     for (var c = 0; c < state.rooms.length; c++) {
       var r = state.rooms[c];
       var rk = r.roomKey || roomKey(r.room);
       if (isRoomHidden(rk)) {
-        hiddenCount++;
         continue;
       }
       visibleRooms.push(r);
@@ -2271,6 +2475,10 @@
     el.btnSend = $('btnSend');
     el.btnBack = $('btnBack');
     el.modal = $('modal');
+    el.restoreModal = $('restoreModal');
+    el.restoreList = $('restoreList');
+    el.btnRestoreAll = $('btnRestoreAll');
+    el.btnRestoreClose = $('btnRestoreClose');
     el.serverInfo = $('serverInfo');
     el.authInfo = $('authInfo');
     el.autorRefreshModal = $('autorRefreshModal');
@@ -2338,7 +2546,21 @@
     }
 
     if (el.btnRestoreRooms) {
-      el.btnRestoreRooms.addEventListener('click', restoreHiddenRooms);
+      el.btnRestoreRooms.addEventListener('click', openRestoreModal);
+    }
+
+    if (el.btnRestoreAll) {
+      el.btnRestoreAll.addEventListener('click', restoreHiddenRooms);
+    }
+
+    if (el.btnRestoreClose) {
+      el.btnRestoreClose.addEventListener('click', closeRestoreModal);
+    }
+
+    if (el.restoreModal) {
+      el.restoreModal.addEventListener('click', function (event) {
+        if (event.target === el.restoreModal) closeRestoreModal();
+      });
     }
 
     el.btnSettings.addEventListener('click', openModal);
@@ -2368,7 +2590,9 @@
     });
 
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && !el.modal.hidden) closeModal();
+      if (event.key !== 'Escape') return;
+      if (el.restoreModal && !el.restoreModal.hidden) { closeRestoreModal(); return; }
+      if (!el.modal.hidden) closeModal();
     });
 
     el.composer.addEventListener('submit', function (event) {
