@@ -281,9 +281,20 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    row-gap: 8px;
+    flex-wrap: wrap;
     padding: 10px 14px;
     border-top: 1px solid var(--line);
     background: var(--panel);
+  }
+
+  .side-foot .switch { white-space: nowrap; }
+
+  .foot-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
   }
 
   .switch {
@@ -330,6 +341,7 @@
     background: transparent;
     color: var(--muted);
     font-size: 12px;
+    white-space: nowrap;
   }
 
   .ghost:hover { background: var(--panel-2); color: var(--text); }
@@ -891,7 +903,7 @@
         <input type="checkbox" id="autoRefresh">
         <span>3초 자동 새로고침</span>
       </label>
-      <div style="display:flex;gap:6px;align-items:center;">
+      <div class="foot-actions">
         <button class="ghost" id="btnRestoreRooms" type="button" hidden>복구</button>
         <button class="ghost" id="btnLogout" type="button">로그아웃</button>
         <button class="ghost" id="btnRefresh" type="button">↻ 새로고침</button>
