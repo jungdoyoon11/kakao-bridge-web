@@ -1,0 +1,2335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>카톡 브리지 대시보드</title>
+<style>
+  :root {
+    --bg: #0e0f12;
+    --panel: #15161b;
+    --panel-2: #1b1c23;
+    --panel-3: #22242d;
+    --line: #282a34;
+    --text: #e9eaef;
+    --muted: #8d91a0;
+    --muted-2: #6b6f7d;
+    --kakao: #fee500;
+    --kakao-ink: #1a1a1a;
+    --danger: #ff6b6b;
+    --ok: #4ade80;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+                 "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  button, input, textarea {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  button { cursor: pointer; }
+
+  /* ---------- 레이아웃 ---------- */
+
+  .app {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  /* ---------- 좌측 방 목록 ---------- */
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+  }
+
+  .side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 16px 16px 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .logo {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--kakao);
+    color: var(--kakao-ink);
+    font-size: 19px;
+    flex: 0 0 auto;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .brand p {
+    margin: 1px 0 0;
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand p.on { color: var(--ok); }
+  .brand p.off { color: var(--danger); }
+
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 16px;
+    flex: 0 0 auto;
+  }
+
+  .icon-btn:hover { background: var(--panel-3); }
+
+  .search {
+    padding: 0 16px 12px;
+  }
+
+  .search input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel-2);
+    outline: none;
+  }
+
+  .search input:focus { border-color: #3a3d4b; }
+  .search input::placeholder { color: var(--muted-2); }
+
+  .room-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 0 16px 10px;
+  }
+
+  .room-tab {
+    flex: 1 1 0;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .room-tab:hover { color: var(--text); background: var(--panel-3); }
+
+  .room-tab.active {
+    background: var(--kakao);
+    border-color: var(--kakao);
+    color: var(--kakao-ink);
+  }
+
+  .room-type {
+    flex: 0 0 auto;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    background: var(--panel-3);
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+
+  .room-type.group {
+    background: rgba(254, 229, 0, 0.12);
+    color: var(--kakao);
+    border-color: rgba(254, 229, 0, 0.28);
+  }
+
+  .room-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 4px 8px 12px;
+    overscroll-behavior: contain;
+  }
+
+  .room {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    padding: 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .room:hover { background: var(--panel-2); }
+  .room.active { background: var(--panel-3); }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 15px;
+    color: #101014;
+    flex: 0 0 auto;
+  }
+
+  .room-main { flex: 1 1 auto; min-width: 0; }
+
+  .room-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .room-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .room-time {
+    flex: 0 0 auto;
+    font-size: 11px;
+    color: var(--muted-2);
+  }
+
+  .room-bottom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .preview {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .badge {
+    flex: 0 0 auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--kakao);
+    color: var(--kakao-ink);
+    font-size: 11px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+
+  .side-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .switch input {
+    appearance: none;
+    width: 34px;
+    height: 20px;
+    border-radius: 10px;
+    background: #33363f;
+    position: relative;
+    outline: none;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    flex: 0 0 auto;
+  }
+
+  .switch input::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s ease;
+  }
+
+  .switch input:checked { background: var(--kakao); }
+  .switch input:checked::after { transform: translateX(14px); background: var(--kakao-ink); }
+
+  .ghost {
+    padding: 7px 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .ghost:hover { background: var(--panel-2); color: var(--text); }
+
+  /* ---------- 우측 대화창 ---------- */
+
+  .chat {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--bg);
+    position: relative;
+  }
+
+  .chat-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    min-height: 62px;
+  }
+
+  .chat-head .back { display: none; }
+
+  .chat-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .chat-head p {
+    margin: 1px 0 0;
+    font-size: 11.5px;
+    color: var(--muted-2);
+  }
+
+  .chat-head > div { min-width: 0; flex: 1 1 auto; }
+
+  .leave-btn {
+    flex: 0 0 auto;
+    padding: 6px 11px;
+    border: 1px solid rgba(255, 107, 107, 0.35);
+    border-radius: 9px;
+    background: rgba(255, 107, 107, 0.1);
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .leave-btn:hover { background: rgba(255, 107, 107, 0.18); }
+
+  .room-leave {
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted-2);
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+  }
+
+  .room:hover .room-leave,
+  .room:focus-within .room-leave { opacity: 1; }
+
+  .room-leave:hover {
+    background: rgba(255, 107, 107, 0.16);
+    color: var(--danger);
+  }
+
+  .messages {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 20px 18px 12px;
+    overscroll-behavior: contain;
+  }
+
+  .empty {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    text-align: center;
+    color: var(--muted-2);
+    font-size: 13px;
+    line-height: 1.8;
+    white-space: pre-line;
+  }
+
+  .empty strong { display: block; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+
+  .day {
+    display: flex;
+    justify-content: center;
+    margin: 18px 0 14px;
+  }
+
+  .day span {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    align-items: flex-end;
+  }
+
+  .row.out { justify-content: flex-end; }
+
+  .bubble-wrap { max-width: min(72%, 620px); min-width: 0; }
+
+  .sender {
+    margin: 0 0 3px 2px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .bubble {
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: var(--panel-3);
+    font-size: 13.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .row.in .bubble { border-top-left-radius: 4px; }
+
+  .row.out .bubble {
+    background: var(--kakao);
+    color: var(--kakao-ink);
+    border-top-right-radius: 4px;
+    font-weight: 500;
+  }
+
+  .row.out .bubble.pending { opacity: 0.65; }
+  .row.out .bubble.failed { background: #4a2326; color: #ffd7d7; }
+
+  .meta {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2px;
+    font-size: 10.5px;
+    color: var(--muted-2);
+    padding-bottom: 2px;
+    flex: 0 0 auto;
+  }
+
+  .row.out .meta { align-items: flex-end; order: -1; }
+
+  .composer {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .composer textarea {
+    flex: 1 1 auto;
+    min-height: 42px;
+    max-height: 132px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel-2);
+    outline: none;
+    resize: none;
+    line-height: 1.4;
+    overflow-y: auto;
+  }
+
+  .composer textarea:focus { border-color: #3a3d4b; }
+  .composer textarea::placeholder { color: var(--muted-2); }
+
+  .send {
+    flex: 0 0 auto;
+    height: 42px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--kakao);
+    color: var(--kakao-ink);
+    font-weight: 700;
+  }
+
+  .send:disabled { opacity: 0.4; cursor: default; }
+
+  /* ---------- 모달 ---------- */
+
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background: rgba(0, 0, 0, 0.62);
+    backdrop-filter: blur(2px);
+  }
+
+  .modal[hidden] { display: none; }
+
+  .sheet {
+    width: min(460px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  }
+
+  .sheet h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+
+  .sheet .sub {
+    margin: 0 0 18px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .field { margin-bottom: 14px; }
+
+  .field label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .field input[type="text"],
+  .field input[type="password"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel-2);
+    outline: none;
+    font-size: 13px;
+  }
+
+  .field input:focus { border-color: #3a3d4b; }
+
+  .field .hint {
+    margin: 5px 0 0;
+    font-size: 11px;
+    color: var(--muted-2);
+    line-height: 1.5;
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    cursor: pointer;
+  }
+
+  .check input { accent-color: #fee500; width: 15px; height: 15px; }
+
+  .sheet-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    font-size: 13px;
+  }
+
+  .btn:hover { background: var(--panel-3); }
+
+  .btn.primary {
+    border-color: transparent;
+    background: var(--kakao);
+    color: var(--kakao-ink);
+    font-weight: 700;
+  }
+
+  .btn.primary:hover { filter: brightness(0.95); }
+
+  .test-result {
+    margin-top: 12px;
+    padding: 9px 11px;
+    border-radius: 9px;
+    background: var(--panel-2);
+    font-size: 12px;
+    color: var(--muted);
+    display: none;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .test-result.show { display: block; }
+  .test-result.ok { color: var(--ok); }
+  .test-result.bad { color: var(--danger); }
+
+  /* ---------- 로그인 게이트 ---------- */
+
+  .gate {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 18px;
+    background: radial-gradient(120% 90% at 50% 0%, #1d1f28 0%, #0c0d11 55%, #07080a 100%);
+    overflow-y: auto;
+  }
+
+  .gate[hidden] { display: none; }
+
+  .gate-card {
+    width: 100%;
+    max-width: 360px;
+    padding: 26px 22px 20px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+  }
+
+  .gate-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .gate-brand .logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    font-size: 22px;
+  }
+
+  .gate-brand h1 {
+    margin: 10px 0 3px;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+
+  .gate-brand p {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .gate .field label { color: var(--muted); }
+
+  .gate .btn.primary {
+    width: 100%;
+    padding: 11px 14px;
+    font-size: 14px;
+  }
+
+  .gate .check { justify-content: center; margin-bottom: 14px; }
+
+  .gate-error {
+    margin: 12px 0 0;
+    padding: 9px 11px;
+    border: 1px solid rgba(255, 107, 107, 0.28);
+    border-radius: 10px;
+    background: rgba(255, 107, 107, 0.09);
+    color: #ff9a9a;
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  .gate-error[hidden] { display: none; }
+
+  .gate-foot {
+    margin: 14px 0 0;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--muted-2);
+    text-align: center;
+  }
+
+  .head-actions { display: flex; align-items: center; gap: 6px; }
+
+  .ro-value {
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel-2);
+    font-size: 12.5px;
+    color: var(--muted);
+    word-break: break-all;
+  }
+
+  /* ---------- 토스트 ---------- */
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    transform: translate(-50%, 20px);
+    z-index: 80;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: #2c2f39;
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-size: 12.5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    max-width: 86vw;
+    text-align: center;
+  }
+
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ---------- 스크롤바 ---------- */
+
+  .room-list::-webkit-scrollbar,
+  .messages::-webkit-scrollbar,
+  .sheet::-webkit-scrollbar { width: 8px; }
+
+  .room-list::-webkit-scrollbar-thumb,
+  .messages::-webkit-scrollbar-thumb,
+  .sheet::-webkit-scrollbar-thumb {
+    background: #2e313b;
+    border-radius: 8px;
+  }
+
+  /* ---------- 반응형 ---------- */
+
+  @media (max-width: 820px) {
+    .app { grid-template-columns: 1fr; }
+
+    .chat {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+    }
+
+    body.chat-open .chat { display: flex; }
+
+    .chat-head .back { display: inline-grid; }
+
+    .bubble-wrap { max-width: 80%; }
+
+    .messages { padding: 16px 12px 8px; }
+    .composer { padding-left: 12px; padding-right: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <form class="gate-card" id="loginForm" autocomplete="on" novalidate>
+    <div class="gate-brand">
+      <span class="logo" aria-hidden="true">💬</span>
+      <h1>카톡 브리지</h1>
+      <p>도윤님 전용 대시보드</p>
+    </div>
+
+    <div class="field">
+      <label for="loginId">아이디</label>
+      <input id="loginId" name="username" type="text" autocomplete="username"
+             spellcheck="false" autocapitalize="off" placeholder="아이디">
+    </div>
+
+    <div class="field">
+      <label for="loginPw">비밀번호</label>
+      <input id="loginPw" name="password" type="password" autocomplete="current-password" placeholder="비밀번호">
+    </div>
+
+    <label class="check">
+      <input type="checkbox" id="keepLogin" checked>
+      <span>로그인 유지</span>
+    </label>
+
+    <button class="btn primary" id="btnLogin" type="submit">로그인</button>
+
+    <p class="gate-error" id="loginError" role="alert" hidden></p>
+    <p class="gate-foot">연결 정보는 비밀번호로 암호화되어 내장되어 있고,<br>이 브라우저에서만 복호화됩니다.</p>
+  </form>
+</div>
+
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <header class="side-head">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">💬</span>
+        <div>
+          <h1>카톡 브리지</h1>
+          <p id="connState">연결 확인 중…</p>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button class="icon-btn" id="btnLogoutTop" type="button" title="로그아웃" aria-label="로그아웃">⏻</button>
+        <button class="icon-btn" id="btnSettings" type="button" title="설정" aria-label="설정">⚙️</button>
+      </div>
+    </header>
+
+    <div class="search">
+      <input id="search" type="text" placeholder="방 이름 검색" autocomplete="off" aria-label="방 이름 검색">
+    </div>
+
+    <div class="room-tabs" id="roomTabs" role="tablist" aria-label="채팅방 구분">
+      <button class="room-tab active" type="button" data-filter="all" role="tab" aria-selected="true">전체</button>
+      <button class="room-tab" type="button" data-filter="direct" role="tab" aria-selected="false">1:1</button>
+      <button class="room-tab" type="button" data-filter="group" role="tab" aria-selected="false">그룹방</button>
+    </div>
+
+    <div class="room-list" id="roomList" role="list"></div>
+
+    <footer class="side-foot">
+      <label class="switch">
+        <input type="checkbox" id="autoRefresh">
+        <span>3초 자동 새로고침</span>
+      </label>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="ghost" id="btnRestoreRooms" type="button" hidden>복구</button>
+        <button class="ghost" id="btnLogout" type="button">로그아웃</button>
+        <button class="ghost" id="btnRefresh" type="button">↻ 새로고침</button>
+      </div>
+    </footer>
+  </aside>
+
+  <main class="chat" id="chat">
+    <header class="chat-head">
+      <button class="icon-btn back" id="btnBack" type="button" aria-label="목록으로">←</button>
+      <div>
+        <h2 id="chatTitle">방을 선택하세요</h2>
+        <p id="chatSub">왼쪽 목록에서 대화를 고르면 내역이 표시됩니다</p>
+      </div>
+      <button class="leave-btn" id="btnLeaveRoom" type="button" title="대시보드 목록에서만 나가기" hidden>방 나가기</button>
+    </header>
+
+    <div class="messages" id="messages">
+      <div class="empty">
+        <div>
+          <strong>아직 대화를 고르지 않았습니다</strong>
+          왼쪽에서 방을 선택하면 받은 메시지와 보낸 답장이 보입니다.
+        </div>
+      </div>
+    </div>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <label class="sr-only" for="input">메시지 입력</label>
+      <textarea id="input" rows="1" placeholder="메시지를 입력하세요 (Enter 전송 / Shift+Enter 줄바꿈)"></textarea>
+      <button class="send" id="btnSend" type="submit">전송</button>
+    </form>
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">연결 설정</h3>
+    <p class="sub">
+      로그인한 계정의 연결 정보로 동작합니다. 연결 정보는 암호화되어 대시보드에 내장되어 있고,
+      로그인 비밀번호로만 풀립니다.
+    </p>
+
+    <div class="field">
+      <label>서버</label>
+      <div class="ro-value" id="serverInfo">—</div>
+    </div>
+
+    <div class="field">
+      <label>로그인 상태</label>
+      <div class="ro-value" id="authInfo">—</div>
+    </div>
+
+    <label class="check">
+      <input type="checkbox" id="autorRefreshModal">
+      <span>3초마다 자동 새로고침</span>
+    </label>
+
+    <div class="sheet-actions">
+      <button class="btn" id="btnTest" type="button">연결 테스트</button>
+      <button class="btn primary" id="btnSave" type="button">저장</button>
+      <button class="btn" id="btnLogout2" type="button">로그아웃</button>
+      <button class="btn" id="btnClose" type="button">닫기</button>
+    </div>
+
+    <div class="test-result" id="testResult"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ======================================================================
+   *  상태 / 설정
+   * ====================================================================== */
+
+  var STORAGE_KEY = 'kakaoBridge.v1';
+  // "로그인 유지"를 켰을 때만 쓰는 저장소. 로그아웃하면 url/secret 과 함께 지운다.
+  var AUTH_KEY = 'kakaoBridge.auth.v1';
+
+  // 연결 정보(웹 앱 URL · SECRET)는 비밀번호로만 풀리는 암호문으로만 들어 있다.
+  // PBKDF2-SHA256(210,000회) + AES-GCM-256 결과의 salt/iv/ciphertext 이고,
+  // 아이디는 SHA-256 해시로만 비교한다. 평문 URL·SECRET 은 이 파일 어디에도 없다.
+  var ENC_CONFIG = {
+    v: 1,
+    kdf: 'PBKDF2-SHA256',
+    iter: 210000,
+    cipher: 'AES-GCM-256',
+    salt: 'FLC72ejkCrG64uWWKxp0BQ==',
+    iv: 'J+kfdNnrNV9uajpQ',
+    ct: 'r7Wu0njzpeZ9BP1V8Wj6gMpIsZG2LnPpZFFOvOEQV1XlxooMgrFYhgFuCaWmz6uIskfBXFS5O02RdoLoRjLJyuHoh/RFogWtVglRxytMDp/unghsQMaCGPU1T6XesCIn6m/sk7iWvIjY3UK81dDfgLQTvta+uDqIRakRd9dWTI+OOznNaNs01zdXP6qPw+mc4yrcvy5B6GlWElvU/QCkLQUeOqV/IBWU',
+    user: '95f9c5672b233146bd7c8277b60ca4014a67ef872b737ab5efdfa5c175de9971'
+  };
+  var POLL_MS = 3000;
+  var FETCH_TIMEOUT_MS = 6000;
+  var JSONP_TIMEOUT_MS = 10000;
+
+  var state = {
+    url: '',
+    secret: '',
+    autoRefresh: true,
+    activeKey: null,
+    rooms: [],
+    messages: [],
+    outbox: [],
+    lastRead: {},
+    hiddenRooms: {},
+    search: '',
+    roomFilter: 'all',
+    loading: false,
+    connected: null,
+    lastSync: null,
+    timer: null,
+    jsonpSeq: 0
+  };
+
+  var el = {};
+
+  function $(id) { return document.getElementById(id); }
+
+  /* ======================================================================
+   *  유틸
+   * ====================================================================== */
+
+  function roomKey(name) {
+    return String(name == null ? '' : name).replace(/\s+/g, '').toLowerCase();
+  }
+
+  function toQuery(params) {
+    var parts = [];
+    for (var key in params) {
+      if (!Object.prototype.hasOwnProperty.call(params, key)) continue;
+      var value = params[key];
+      if (value === null || value === undefined) continue;
+      parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(String(value)));
+    }
+    return parts.join('&');
+  }
+
+  function joinUrl(base, params) {
+    var clean = String(base || '').trim();
+    if (!clean) return '';
+    return clean + (clean.indexOf('?') === -1 ? '?' : '&') + toQuery(params);
+  }
+
+  function parseTime(value) {
+    if (!value) return null;
+    var text = String(value).trim();
+    var date = new Date(text);
+    if (!isNaN(date.getTime())) return date;
+
+    // "2026-11-27 21:03:00" 형태 보정
+    var fixed = text.replace(' ', 'T');
+    if (fixed.indexOf('+') === -1 && fixed.indexOf('Z') === -1) fixed = fixed + '+09:00';
+    date = new Date(fixed);
+    if (!isNaN(date.getTime())) return date;
+
+    return null;
+  }
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  function formatClock(value) {
+    var date = parseTime(value);
+    if (!date) return '';
+    return pad2(date.getHours()) + ':' + pad2(date.getMinutes());
+  }
+
+  function formatRoomTime(value) {
+    var date = parseTime(value);
+    if (!date) return '';
+
+    var now = new Date();
+    var sameDay = date.getFullYear() === now.getFullYear()
+      && date.getMonth() === now.getMonth()
+      && date.getDate() === now.getDate();
+
+    if (sameDay) return formatClock(value);
+    return (date.getMonth() + 1) + '/' + date.getDate();
+  }
+
+  var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function formatDay(value) {
+    var date = parseTime(value);
+    if (!date) return '';
+    return date.getFullYear() + '년 ' + (date.getMonth() + 1) + '월 ' + date.getDate() + '일 (' + WEEKDAYS[date.getDay()] + ')';
+  }
+
+  function dayKey(value) {
+    var date = parseTime(value);
+    if (!date) return 'unknown';
+    return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+  }
+
+  function timeValue(value) {
+    var date = parseTime(value);
+    return date ? date.getTime() : 0;
+  }
+
+  function hashHue(text) {
+    var hash = 0;
+    var str = String(text || '');
+    for (var i = 0; i < str.length; i++) {
+      hash = (hash * 31 + str.charCodeAt(i)) % 360;
+    }
+    return hash;
+  }
+
+  function initialOf(name) {
+    var text = String(name || '').trim();
+    if (!text) return '?';
+    var first = text.charAt(0);
+    // 이모지 등 서로게이트 문자 보호
+    if (text.length > 1 && first.charCodeAt(0) >= 0xD800 && first.charCodeAt(0) <= 0xDBFF) {
+      return text.substring(0, 2);
+    }
+    return first;
+  }
+
+  function toast(message) {
+    el.toast.textContent = message;
+    el.toast.classList.add('show');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () {
+      el.toast.classList.remove('show');
+    }, 2200);
+  }
+
+  /* ======================================================================
+   *  로그인 / 암호 해제
+   * ====================================================================== */
+
+  function cryptoReady() {
+    return typeof crypto !== 'undefined' && crypto.subtle
+      && typeof TextEncoder !== 'undefined' && typeof atob !== 'undefined';
+  }
+
+  function b64ToBytes(text) {
+    var bin = atob(String(text || ''));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function bytesToHex(buffer) {
+    var bytes = new Uint8Array(buffer);
+    var hex = '';
+    for (var i = 0; i < bytes.length; i++) {
+      hex += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+    }
+    return hex;
+  }
+
+  function sha256Hex(text) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)))
+      .then(bytesToHex);
+  }
+
+  function decryptConfig(password) {
+    var subtle = crypto.subtle;
+    var salt = b64ToBytes(ENC_CONFIG.salt);
+    var iv = b64ToBytes(ENC_CONFIG.iv);
+    var data = b64ToBytes(ENC_CONFIG.ct);
+
+    return subtle.importKey('raw', new TextEncoder().encode(String(password)),
+      { name: 'PBKDF2' }, false, ['deriveKey'])
+      .then(function (baseKey) {
+        return subtle.deriveKey(
+          { name: 'PBKDF2', salt: salt, iterations: ENC_CONFIG.iter, hash: 'SHA-256' },
+          baseKey,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt']
+        );
+      })
+      .then(function (key) {
+        return subtle.decrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, key, data);
+      })
+      .then(function (plain) {
+        var parsed = JSON.parse(new TextDecoder().decode(plain));
+        if (!parsed || typeof parsed.url !== 'string' || typeof parsed.secret !== 'string') {
+          throw new Error('bad_payload');
+        }
+        return parsed;
+      });
+  }
+
+  function showGate() {
+    el.gate.hidden = false;
+    document.body.classList.remove('chat-open');
+    setTimeout(function () {
+      if (el.loginId && !el.loginId.value) el.loginId.focus();
+      else if (el.loginPw) el.loginPw.focus();
+    }, 30);
+  }
+
+  function hideGate() {
+    el.gate.hidden = true;
+    clearLoginError();
+  }
+
+  function showLoginError(message) {
+    if (!el.loginError) return;
+    el.loginError.textContent = message;
+    el.loginError.hidden = false;
+  }
+
+  function clearLoginError() {
+    if (!el.loginError) return;
+    el.loginError.textContent = '';
+    el.loginError.hidden = true;
+  }
+
+  function applyCredentials(creds, remember) {
+    state.url = creds.url;
+    state.secret = creds.secret;
+
+    try {
+      if (remember) {
+        localStorage.setItem(AUTH_KEY, JSON.stringify({
+          url: creds.url,
+          secret: creds.secret,
+          at: Date.now()
+        }));
+      } else {
+        localStorage.removeItem(AUTH_KEY);
+      }
+    } catch (err) {
+      // 저장이 막힌 브라우저(사생활 보호 모드)는 이번 탭에서만 유지
+    }
+
+    hideGate();
+    el.connState.classList.remove('on', 'off');
+    el.connState.textContent = '연결 확인 중…';
+    doRefresh();
+    startTimer();
+  }
+
+  function restoreSession() {
+    var raw = null;
+    try { raw = localStorage.getItem(AUTH_KEY); } catch (err) { raw = null; }
+    if (!raw) return null;
+
+    try {
+      var data = JSON.parse(raw);
+      if (data && typeof data.url === 'string' && typeof data.secret === 'string'
+          && data.url && data.secret) {
+        return data;
+      }
+    } catch (err) {
+      // 깨진 값은 버린다
+    }
+    return null;
+  }
+
+  function attemptLogin() {
+    var id = el.loginId.value.trim();
+    var pw = el.loginPw.value;
+    var remember = el.keepLogin.checked;
+
+    clearLoginError();
+
+    if (!id || !pw) {
+      showLoginError('아이디와 비밀번호를 입력하세요');
+      return;
+    }
+
+    if (!cryptoReady()) {
+      showLoginError('이 브라우저에서는 보안 저장소(Web Crypto)를 사용할 수 없습니다. https 주소로 접속해 주세요.');
+      return;
+    }
+
+    el.btnLogin.disabled = true;
+    el.btnLogin.textContent = '확인 중…';
+
+    sha256Hex(id)
+      .then(function (hash) {
+        if (hash !== ENC_CONFIG.user) throw new Error('bad_login');
+        return decryptConfig(pw);
+      })
+      .then(function (creds) {
+        applyCredentials(creds, remember);
+        el.loginPw.value = '';
+        toast('로그인되었습니다');
+      })
+      .catch(function () {
+        showLoginError('아이디 또는 비밀번호가 올바르지 않습니다');
+        el.loginPw.value = '';
+        el.loginPw.focus();
+      })
+      .then(function () {
+        el.btnLogin.disabled = false;
+        el.btnLogin.textContent = '로그인';
+      });
+  }
+
+  function logout() {
+    state.url = '';
+    state.secret = '';
+    state.rooms = [];
+    state.messages = [];
+    state.outbox = [];
+    state.activeKey = null;
+    state.connected = null;
+    stopTimer();
+
+    try { localStorage.removeItem(AUTH_KEY); } catch (err) { /* 무시 */ }
+
+    var payload = { autoRefresh: state.autoRefresh, lastRead: state.lastRead, hiddenRooms: state.hiddenRooms };
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (err) { /* 무시 */ }
+
+    el.loginId.value = '';
+    el.loginPw.value = '';
+    el.connState.classList.remove('on', 'off');
+    el.connState.textContent = '로그인이 필요합니다';
+    renderAll();
+    showGate();
+    toast('로그아웃되었습니다');
+  }
+
+  /* ======================================================================
+   *  저장 / 불러오기
+   * ====================================================================== */
+
+  function saveSettings() {
+    try {
+      var payload = {
+        autoRefresh: state.autoRefresh,
+        lastRead: state.lastRead,
+        hiddenRooms: state.hiddenRooms
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (err) {
+      // 저장 실패(사생활 보호 모드 등)는 무시
+    }
+  }
+
+  function loadSettings() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (err) { raw = null; }
+    if (!raw) return;
+
+    try {
+      var data = JSON.parse(raw);
+      // 연결 정보는 예전 버전이 남긴 url/secret 도 포함해 절대 읽지 않는다.
+      if (data && ('url' in data || 'secret' in data)) {
+        delete data.url;
+        delete data.secret;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (err) { /* 무시 */ }
+      }
+      state.autoRefresh = data.autoRefresh !== false;
+      state.lastRead = data.lastRead && typeof data.lastRead === 'object' ? data.lastRead : {};
+      state.hiddenRooms = data.hiddenRooms && typeof data.hiddenRooms === 'object' ? data.hiddenRooms : {};
+    } catch (err) {
+      // 깨진 값은 무시
+    }
+  }
+
+  /* ======================================================================
+   *  통신 (fetch -> JSONP 폴백)
+   * ====================================================================== */
+
+  function apiGet(params, cb) {
+    var base = String(state.url || '').trim();
+    if (!base) { cb(new Error('no_url')); return; }
+
+    var query = {};
+    var key;
+    for (key in params) {
+      if (Object.prototype.hasOwnProperty.call(params, key)) query[key] = params[key];
+    }
+    query.secret = state.secret;
+    query._ts = String(Date.now());
+
+    var url = joinUrl(base, query);
+    var settled = false;
+    var controller = null;
+
+    try {
+      if (typeof AbortController !== 'undefined') controller = new AbortController();
+    } catch (err) {
+      controller = null;
+    }
+
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      if (controller) { try { controller.abort(); } catch (e) { /* 무시 */ } }
+      jsonpGet(base, query, cb);
+    }, FETCH_TIMEOUT_MS);
+
+    var options = {
+      method: 'GET',
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'follow'
+    };
+    if (controller) options.signal = controller.signal;
+
+    fetch(url, options)
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.text();
+      })
+      .then(function (text) {
+        var data = JSON.parse(text);
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        cb(null, data);
+      })
+      .catch(function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        jsonpGet(base, query, cb);
+      });
+  }
+
+  function jsonpGet(base, params, cb) {
+    var name = 'kakaoBridgeJsonp' + (++state.jsonpSeq) + '_' + Date.now();
+    var query = {};
+    var key;
+    for (key in params) {
+      if (Object.prototype.hasOwnProperty.call(params, key)) query[key] = params[key];
+    }
+    query.callback = name;
+
+    var script = document.createElement('script');
+    var done = false;
+
+    var timer = setTimeout(function () {
+      if (done) return;
+      done = true;
+      cleanup();
+      cb(new Error('요청 시간 초과'));
+    }, JSONP_TIMEOUT_MS);
+
+    function cleanup() {
+      try { delete window[name]; } catch (err) { window[name] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    window[name] = function (data) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      cleanup();
+      cb(null, data);
+    };
+
+    script.onerror = function () {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      cleanup();
+      cb(new Error('네트워크 오류'));
+    };
+
+    script.src = joinUrl(base, query);
+    document.body.appendChild(script);
+  }
+
+  function postForm(params, cb) {
+    var base = String(state.url || '').trim();
+    if (!base) { cb(new Error('no_url')); return; }
+
+    var payload = {};
+    var key;
+    for (key in params) {
+      if (Object.prototype.hasOwnProperty.call(params, key)) payload[key] = params[key];
+    }
+    payload.secret = state.secret;
+
+    fetch(base, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: toQuery(payload)
+    })
+      .then(function () { cb(null); })
+      .catch(function (err) { cb(err || new Error('전송 실패')); });
+  }
+
+  /**
+   * 답장 전송.
+   * - 짧은 메시지는 JSONP(GET) 로 보내 서버의 ok/id 를 확인합니다.
+   * - 긴 메시지이거나 JSONP 가 실패하면 form POST(no-cors) 로 보냅니다.
+   *   이 경우 응답을 읽을 수 없으므로 새로고침으로 결과를 확인합니다.
+   */
+  function apiEnqueue(room, message, cb) {
+    var payload = { action: 'enqueue', room: room, msg: message };
+
+    if (message.length > 1200) {
+      postForm(payload, function (err) {
+        if (err) { cb(err); return; }
+        cb(null, { ok: true, unconfirmed: true });
+      });
+      return;
+    }
+
+    jsonpGet(String(state.url || '').trim(), {
+      action: 'enqueue',
+      room: room,
+      msg: message,
+      secret: state.secret,
+      _ts: String(Date.now())
+    }, function (err, data) {
+      if (!err && data && data.ok) {
+        cb(null, data);
+        return;
+      }
+      postForm(payload, function (postErr) {
+        if (postErr) {
+          cb(new Error(err && err.message ? err.message : '전송 실패'));
+          return;
+        }
+        cb(null, { ok: true, unconfirmed: true, error: data && data.error });
+      });
+    });
+  }
+
+  /* ======================================================================
+   *  데이터 갱신
+   * ====================================================================== */
+
+  function setConn(ok, message) {
+    state.connected = ok;
+    var node = el.connState;
+    node.classList.remove('on', 'off');
+
+    if (ok) {
+      node.classList.add('on');
+      node.textContent = '연결됨 · ' + formatClock(new Date().toISOString()) + ' 동기화';
+    } else {
+      node.classList.add('off');
+      node.textContent = '연결 안 됨' + (message ? ' · ' + message : '');
+    }
+  }
+
+  function errorLabel(code) {
+    if (code === 'unauthorized') return '토큰 불일치';
+    if (code === 'secret_not_configured') return 'Code.gs SECRET 미설정';
+    return String(code || '오류');
+  }
+
+  function mergeOutbox(previous, incoming) {
+    var kept = [];
+    var now = Date.now();
+    var i, j;
+
+    for (i = 0; i < previous.length; i++) {
+      var item = previous[i];
+      if (!item.local) continue;
+
+      var matched = false;
+      for (j = 0; j < incoming.length; j++) {
+        if (incoming[j].room === item.room && incoming[j].message === item.message) {
+          matched = true;
+          break;
+        }
+      }
+
+      var age = now - timeValue(item.createdAt);
+      if (!matched && item.status !== 'failed' && age < 20000) kept.push(item);
+    }
+
+    return incoming.concat(kept);
+  }
+
+  function doRefresh() {
+    if (!state.url || !state.secret) { renderAll(); return; }
+    if (state.loading) return;
+    // 탭이 가려져 있으면 건너뜀 (불필요한 호출 절약)
+    if (typeof document !== 'undefined' && document.hidden) return;
+
+    state.loading = true;
+
+    apiGet({ action: 'messages', limit: 400 }, function (err, data) {
+      state.loading = false;
+
+      if (err || !data) {
+        setConn(false, '설정을 확인하세요');
+        return;
+      }
+
+      if (!data.ok) {
+        setConn(false, errorLabel(data.error));
+        return;
+      }
+
+      setConn(true);
+      state.lastSync = new Date();
+
+      state.rooms = Array.isArray(data.rooms) ? data.rooms : [];
+      state.messages = Array.isArray(data.messages) ? data.messages : [];
+      state.outbox = mergeOutbox(state.outbox, Array.isArray(data.outbox) ? data.outbox : []);
+
+      if (state.activeKey && !findRoom(state.activeKey)) {
+        state.activeKey = null;
+      }
+
+      if (state.activeKey) markRead(state.activeKey);
+      renderAll();
+    });
+  }
+
+  function findRoom(key) {
+    for (var i = 0; i < state.rooms.length; i++) {
+      if (state.rooms[i].roomKey === key) return state.rooms[i];
+    }
+    return null;
+  }
+
+  function startTimer() {
+    stopTimer();
+    if (!state.autoRefresh) return;
+    state.timer = setInterval(doRefresh, POLL_MS);
+  }
+
+  function stopTimer() {
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+  }
+
+  /* ======================================================================
+   *  읽음 표시
+   * ====================================================================== */
+
+  function latestAt(key) {
+    var latest = '';
+    for (var i = 0; i < state.messages.length; i++) {
+      var m = state.messages[i];
+      if (m.roomKey !== key) continue;
+      if (String(m.at) > latest) latest = String(m.at);
+    }
+    return latest;
+  }
+
+  function markRead(key) {
+    if (!key) return;
+    var latest = latestAt(key);
+    if (!latest) return;
+    if (String(state.lastRead[key] || '') >= latest) return;
+    state.lastRead[key] = latest;
+    saveSettings();
+  }
+
+  function unreadCount(key) {
+    var last = String(state.lastRead[key] || '');
+    var count = 0;
+    for (var i = 0; i < state.messages.length; i++) {
+      var m = state.messages[i];
+      if (m.roomKey !== key) continue;
+      if (String(m.at) > last) count++;
+    }
+    return count;
+  }
+
+  /* ======================================================================
+   *  렌더링
+   * ====================================================================== */
+
+  function renderAll() {
+    renderRooms();
+    renderChat();
+  }
+
+  function updateRoomTabs(counts) {
+    if (!el.roomTabs) return;
+    var btns = el.roomTabs.querySelectorAll('.room-tab');
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      var filter = btn.getAttribute('data-filter');
+      var active = state.roomFilter === filter;
+      btn.className = 'room-tab' + (active ? ' active' : '');
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (filter === 'all') btn.textContent = '전체 (' + counts.all + ')';
+      else if (filter === 'direct') btn.textContent = '1:1 (' + counts.direct + ')';
+      else if (filter === 'group') btn.textContent = '그룹방 (' + counts.group + ')';
+    }
+  }
+
+  function isRoomHidden(key) {
+    return !!(state.hiddenRooms && state.hiddenRooms[key]);
+  }
+
+  function leaveRoom(key) {
+    if (!key) return;
+    state.hiddenRooms[key] = true;
+    if (state.activeKey === key) {
+      state.activeKey = null;
+      document.body.classList.remove('chat-open');
+    }
+    saveSettings();
+    renderRooms();
+    renderChat();
+    toast('대시보드에서 방을 나갔습니다');
+  }
+
+  function restoreHiddenRooms() {
+    state.hiddenRooms = {};
+    saveSettings();
+    renderRooms();
+    renderChat();
+    toast('숨긴 방을 모두 복구했습니다');
+  }
+
+  function renderRooms() {
+    var list = el.roomList;
+    list.textContent = '';
+
+    var visibleRooms = [];
+    var hiddenCount = 0;
+    var counts = { all: 0, direct: 0, group: 0 };
+    for (var c = 0; c < state.rooms.length; c++) {
+      var r = state.rooms[c];
+      var rk = r.roomKey || roomKey(r.room);
+      if (isRoomHidden(rk)) {
+        hiddenCount++;
+        continue;
+      }
+      visibleRooms.push(r);
+      counts.all++;
+      if (r.isGroupChat) counts.group++;
+      else counts.direct++;
+    }
+    updateRoomTabs(counts);
+
+    if (el.btnRestoreRooms) {
+      el.btnRestoreRooms.hidden = hiddenCount === 0;
+      if (hiddenCount > 0) el.btnRestoreRooms.textContent = '복구 (' + hiddenCount + ')';
+    }
+
+    if (!state.url || !state.secret) {
+      var guide = document.createElement('div');
+      guide.className = 'empty';
+      guide.innerHTML = '<div><strong>로그인이 필요합니다</strong>아이디와 비밀번호를 넣으면 방 목록을 불러옵니다.</div>';
+      list.appendChild(guide);
+      return;
+    }
+
+    var keyword = state.search.trim().toLowerCase();
+    var shown = 0;
+
+    for (var i = 0; i < visibleRooms.length; i++) {
+      var room = visibleRooms[i];
+      var name = String(room.room || '');
+      var isGroup = !!room.isGroupChat;
+
+      if (state.roomFilter === 'direct' && isGroup) continue;
+      if (state.roomFilter === 'group' && !isGroup) continue;
+      if (keyword && name.toLowerCase().indexOf(keyword) === -1) continue;
+
+      shown++;
+      list.appendChild(roomNode(room));
+    }
+
+    if (!shown) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      var titleText = '아직 받은 메시지가 없습니다';
+      var bodyText = '메신저봇R 이 켜져 있고\n알림 접근 권한이 허용됐는지 확인해 주세요.';
+      if (visibleRooms.length) {
+        if (keyword) {
+          titleText = '검색 결과가 없습니다';
+          bodyText = '다른 이름으로 검색해 보세요.';
+        } else {
+          titleText = state.roomFilter === 'group' ? '그룹방 대화가 없습니다' : '1:1 대화가 없습니다';
+          bodyText = '다른 탭을 선택해 보세요.';
+        }
+      } else if (hiddenCount > 0) {
+        titleText = '표시할 방이 없습니다';
+        bodyText = '나간 방 ' + hiddenCount + '개가 숨겨져 있어요.\n아래 복구 버튼으로 다시 볼 수 있습니다.';
+      }
+      empty.innerHTML = '<div><strong>' + titleText + '</strong>' + bodyText + '</div>';
+      list.appendChild(empty);
+    }
+  }
+
+  function roomNode(room) {
+    var key = room.roomKey || roomKey(room.room);
+    var node = document.createElement('div');
+    node.className = 'room' + (state.activeKey === key ? ' active' : '');
+    node.setAttribute('role', 'listitem');
+    node.setAttribute('tabindex', '0');
+
+    var avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.style.background = 'hsl(' + hashHue(room.room) + ', 62%, 62%)';
+    avatar.textContent = initialOf(room.room);
+
+    var main = document.createElement('div');
+    main.className = 'room-main';
+
+    var top = document.createElement('div');
+    top.className = 'room-top';
+
+    var nameNode = document.createElement('span');
+    nameNode.className = 'room-name';
+    nameNode.textContent = room.room;
+
+    var typeNode = document.createElement('span');
+    typeNode.className = 'room-type' + (room.isGroupChat ? ' group' : '');
+    typeNode.textContent = room.isGroupChat ? '그룹' : '1:1';
+
+    var timeNode = document.createElement('span');
+    timeNode.className = 'room-time';
+    timeNode.textContent = formatRoomTime(room.lastAt);
+
+    top.appendChild(nameNode);
+    top.appendChild(typeNode);
+    top.appendChild(timeNode);
+
+    var bottom = document.createElement('div');
+    bottom.className = 'room-bottom';
+
+    var preview = document.createElement('span');
+    preview.className = 'preview';
+    var previewText = String(room.lastMessage || '').replace(/\s+/g, ' ');
+    if (room.isGroupChat && room.lastSender) previewText = room.lastSender + ': ' + previewText;
+    preview.textContent = previewText;
+
+    bottom.appendChild(preview);
+
+    var unread = unreadCount(key);
+    if (unread > 0) {
+      var badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = unread > 99 ? '99+' : String(unread);
+      bottom.appendChild(badge);
+    }
+
+    var leaveIcon = document.createElement('button');
+    leaveIcon.type = 'button';
+    leaveIcon.className = 'room-leave';
+    leaveIcon.title = '대시보드에서 방 나가기';
+    leaveIcon.setAttribute('aria-label', room.room + ' 방 나가기');
+    leaveIcon.textContent = '✕';
+    leaveIcon.addEventListener('click', function (event) {
+      event.stopPropagation();
+      leaveRoom(key);
+    });
+    bottom.appendChild(leaveIcon);
+
+    main.appendChild(top);
+    main.appendChild(bottom);
+    node.appendChild(avatar);
+    node.appendChild(main);
+
+    function open() { openRoom(key); }
+    node.addEventListener('click', open);
+    node.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        open();
+      }
+    });
+
+    return node;
+  }
+
+  function chatItems(key) {
+    var items = [];
+    var i;
+
+    for (i = 0; i < state.messages.length; i++) {
+      var m = state.messages[i];
+      if (m.roomKey !== key) continue;
+      items.push({
+        kind: 'in',
+        at: m.at,
+        message: m.msg,
+        sender: m.sender,
+        isGroupChat: m.isGroupChat
+      });
+    }
+
+    for (i = 0; i < state.outbox.length; i++) {
+      var o = state.outbox[i];
+      if (roomKey(o.room) !== key) continue;
+      items.push({
+        kind: 'out',
+        at: o.sentAt || o.createdAt,
+        message: o.message,
+        status: o.status,
+        local: !!o.local
+      });
+    }
+
+    items.sort(function (a, b) {
+      var diff = timeValue(a.at) - timeValue(b.at);
+      if (diff !== 0) return diff;
+      return a.kind === 'out' ? 1 : -1;
+    });
+
+    return items;
+  }
+
+  function renderChat() {
+    var box = el.messages;
+
+    if (!state.activeKey) {
+      el.chatTitle.textContent = '방을 선택하세요';
+      el.chatSub.textContent = '왼쪽 목록에서 대화를 고르면 내역이 표시됩니다';
+      if (el.btnLeaveRoom) el.btnLeaveRoom.hidden = true;
+      box.innerHTML = '<div class="empty"><div><strong>아직 대화를 고르지 않았습니다</strong>' +
+        '왼쪽에서 방을 선택하면 받은 메시지와 보낸 답장이 보입니다.</div></div>';
+      el.btnSend.disabled = true;
+      return;
+    }
+
+    var room = findRoom(state.activeKey);
+    var items = chatItems(state.activeKey);
+
+    el.chatTitle.textContent = room ? room.room : '(알 수 없는 방)';
+    el.chatSub.textContent = items.length
+      ? items.length + '개 메시지 · ' + (room && room.isGroupChat ? '단체방' : '개인방')
+      : '주고받은 메시지가 없습니다';
+    if (el.btnLeaveRoom) el.btnLeaveRoom.hidden = false;
+    el.btnSend.disabled = false;
+
+    var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.textContent = '';
+
+    if (!items.length) {
+      box.innerHTML = '<div class="empty"><div><strong>대화가 비어 있습니다</strong>' +
+        '이 방으로 온 메시지가 아직 기록되지 않았습니다.</div></div>';
+      return;
+    }
+
+    var lastDay = '';
+    var lastSender = '';
+
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var key = dayKey(item.at);
+
+      if (key !== lastDay) {
+        lastDay = key;
+        lastSender = '';
+        var day = document.createElement('div');
+        day.className = 'day';
+        var dayText = document.createElement('span');
+        dayText.textContent = formatDay(item.at);
+        day.appendChild(dayText);
+        box.appendChild(day);
+      }
+
+      var row = document.createElement('div');
+      row.className = 'row ' + item.kind;
+
+      var wrap = document.createElement('div');
+      wrap.className = 'bubble-wrap';
+
+      if (item.kind === 'in' && item.isGroupChat && item.sender && item.sender !== lastSender) {
+        var sender = document.createElement('div');
+        sender.className = 'sender';
+        sender.textContent = item.sender;
+        wrap.appendChild(sender);
+      }
+      if (item.kind === 'in') lastSender = item.sender || '';
+
+      var bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      if (item.kind === 'out') {
+        if (item.status === 'pending') bubble.className += ' pending';
+        if (item.status === 'failed') bubble.className += ' failed';
+      }
+      bubble.textContent = item.message;
+
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+
+      var time = document.createElement('span');
+      time.textContent = formatClock(item.at);
+      meta.appendChild(time);
+
+      if (item.kind === 'out') {
+        var status = document.createElement('span');
+        if (item.status === 'sent') status.textContent = '전송됨';
+        else if (item.status === 'failed') status.textContent = '실패';
+        else status.textContent = '대기 중';
+        meta.appendChild(status);
+      }
+
+      wrap.appendChild(bubble);
+
+      if (item.kind === 'out') {
+        row.appendChild(meta);
+        row.appendChild(wrap);
+      } else {
+        row.appendChild(wrap);
+        row.appendChild(meta);
+      }
+
+      box.appendChild(row);
+    }
+
+    if (atBottom) {
+      requestAnimationFrame(function () {
+        box.scrollTop = box.scrollHeight;
+      });
+    }
+  }
+
+  function openRoom(key) {
+    state.activeKey = key;
+    markRead(key);
+    document.body.classList.add('chat-open');
+    renderAll();
+    var box = el.messages;
+    requestAnimationFrame(function () {
+      box.scrollTop = box.scrollHeight;
+    });
+    el.input.focus();
+  }
+
+  /* ======================================================================
+   *  전송
+   * ====================================================================== */
+
+  function sendCurrent() {
+    var text = el.input.value;
+    if (!text.trim()) return;
+
+    if (!state.activeKey) {
+      toast('먼저 방을 선택하세요');
+      return;
+    }
+    if (!state.url || !state.secret) {
+      toast('먼저 로그인하세요');
+      return;
+    }
+
+    var room = findRoom(state.activeKey);
+    var roomName = room ? room.room : '';
+
+    if (!roomName) {
+      toast('방 정보를 찾을 수 없습니다');
+      return;
+    }
+
+    var localItem = {
+      id: 'local_' + Date.now(),
+      room: roomName,
+      roomKey: state.activeKey,
+      message: text,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      sentAt: '',
+      local: true
+    };
+
+    state.outbox.push(localItem);
+    el.input.value = '';
+    autoGrow();
+    renderChat();
+    el.messages.scrollTop = el.messages.scrollHeight;
+
+    el.btnSend.disabled = true;
+
+    apiEnqueue(roomName, text, function (err) {
+      el.btnSend.disabled = false;
+      el.input.focus();
+
+      if (err) {
+        localItem.status = 'failed';
+        renderChat();
+        toast('전송 실패: ' + err.message);
+        return;
+      }
+
+      localItem.id = localItem.id || 'local_' + Date.now();
+      if (localItem.status === 'pending') localItem.status = 'pending';
+      toast('전송 요청을 보냈습니다');
+      doRefresh();
+    });
+  }
+
+  function autoGrow() {
+    var node = el.input;
+    node.style.height = 'auto';
+    node.style.height = Math.min(node.scrollHeight, 132) + 'px';
+  }
+
+  /* ======================================================================
+   *  설정 모달
+   * ====================================================================== */
+
+  function serverLabel() {
+    var url = String(state.url || '');
+    if (!url) return '로그인되지 않음';
+    var host = url;
+    try { host = new URL(url).host; } catch (err) { host = url; }
+    return host + ' · /exec';
+  }
+
+  function openModal() {
+    el.serverInfo.textContent = serverLabel();
+    el.authInfo.textContent = (state.url && state.secret) ? '로그인됨' : '로그인 필요';
+    el.autorRefreshModal.checked = state.autoRefresh;
+    el.testResult.className = 'test-result';
+    el.testResult.textContent = '';
+    el.modal.hidden = false;
+  }
+
+  function closeModal() {
+    el.modal.hidden = true;
+  }
+
+  function applySettingsFromModal() {
+    state.autoRefresh = el.autorRefreshModal.checked;
+    el.autoRefresh.checked = state.autoRefresh;
+    saveSettings();
+    startTimer();
+  }
+
+  function testConnection() {
+    el.testResult.className = 'test-result show';
+
+    if (!state.url || !state.secret) {
+      el.testResult.className = 'test-result show bad';
+      el.testResult.textContent = '로그인이 필요합니다.';
+      return;
+    }
+
+    el.testResult.textContent = '확인 중…';
+
+    apiGet({ action: 'ping' }, function (err, data) {
+      if (err) {
+        el.testResult.className = 'test-result show bad';
+        el.testResult.textContent = '연결 실패: ' + err.message + '\n배포 권한이 "모든 사용자"인지 확인하세요.';
+        return;
+      }
+      if (!data || !data.ok) {
+        el.testResult.className = 'test-result show bad';
+        if (data && data.error === 'unauthorized') {
+          el.testResult.textContent = '토큰이 맞지 않습니다. 로그아웃 후 다시 로그인하세요.';
+        } else if (data && data.error === 'secret_not_configured') {
+          el.testResult.textContent = 'Code.gs SECRET 이 설정되지 않았습니다.';
+        } else {
+          el.testResult.textContent = '응답 오류: ' + String((data && data.error) || 'unknown');
+        }
+        return;
+      }
+      el.testResult.className = 'test-result show ok';
+      el.testResult.textContent = '연결 성공 · 서버 시각 ' + String(data.time || '');
+    });
+  }
+
+  /* ======================================================================
+   *  초기화
+   * ====================================================================== */
+
+  function cacheElements() {
+    el.connState = $('connState');
+    el.roomList = $('roomList');
+    el.roomTabs = $('roomTabs');
+    el.search = $('search');
+    el.autoRefresh = $('autoRefresh');
+    el.btnRestoreRooms = $('btnRestoreRooms');
+    el.btnRefresh = $('btnRefresh');
+    el.btnSettings = $('btnSettings');
+    el.messages = $('messages');
+    el.chatTitle = $('chatTitle');
+    el.chatSub = $('chatSub');
+    el.btnLeaveRoom = $('btnLeaveRoom');
+    el.composer = $('composer');
+    el.input = $('input');
+    el.btnSend = $('btnSend');
+    el.btnBack = $('btnBack');
+    el.modal = $('modal');
+    el.serverInfo = $('serverInfo');
+    el.authInfo = $('authInfo');
+    el.autorRefreshModal = $('autorRefreshModal');
+    el.btnTest = $('btnTest');
+    el.btnSave = $('btnSave');
+    el.btnClose = $('btnClose');
+    el.btnLogout2 = $('btnLogout2');
+    el.testResult = $('testResult');
+    el.toast = $('toast');
+    el.gate = $('gate');
+    el.loginForm = $('loginForm');
+    el.loginId = $('loginId');
+    el.loginPw = $('loginPw');
+    el.keepLogin = $('keepLogin');
+    el.btnLogin = $('btnLogin');
+    el.loginError = $('loginError');
+    el.btnLogout = $('btnLogout');
+    el.btnLogoutTop = $('btnLogoutTop');
+  }
+
+  function bindEvents() {
+    el.loginForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      attemptLogin();
+    });
+
+    el.btnLogout.addEventListener('click', logout);
+    if (el.btnLogoutTop) el.btnLogoutTop.addEventListener('click', logout);
+    if (el.btnLogout2) {
+      el.btnLogout2.addEventListener('click', function () {
+        closeModal();
+        logout();
+      });
+    }
+
+    el.search.addEventListener('input', function () {
+      state.search = el.search.value;
+      renderRooms();
+    });
+
+    if (el.roomTabs) {
+      el.roomTabs.addEventListener('click', function (event) {
+        var btn = event.target.closest ? event.target.closest('.room-tab') : event.target;
+        if (!btn || !btn.getAttribute) return;
+        var filter = btn.getAttribute('data-filter');
+        if (!filter || state.roomFilter === filter) return;
+        state.roomFilter = filter;
+        renderRooms();
+      });
+    }
+
+    el.btnRefresh.addEventListener('click', function () {
+      doRefresh();
+      toast('새로고침');
+    });
+
+    if (el.btnLeaveRoom) {
+      el.btnLeaveRoom.addEventListener('click', function () {
+        if (state.activeKey) leaveRoom(state.activeKey);
+      });
+    }
+
+    if (el.btnRestoreRooms) {
+      el.btnRestoreRooms.addEventListener('click', restoreHiddenRooms);
+    }
+
+    el.btnSettings.addEventListener('click', openModal);
+    el.btnClose.addEventListener('click', closeModal);
+    el.btnSave.addEventListener('click', function () {
+      applySettingsFromModal();
+      closeModal();
+      doRefresh();
+      startTimer();
+      toast('설정을 저장했습니다');
+    });
+    el.btnTest.addEventListener('click', testConnection);
+
+    el.autoRefresh.addEventListener('change', function () {
+      state.autoRefresh = el.autoRefresh.checked;
+      saveSettings();
+      if (state.autoRefresh) {
+        startTimer();
+        doRefresh();
+      } else {
+        stopTimer();
+      }
+    });
+
+    el.modal.addEventListener('click', function (event) {
+      if (event.target === el.modal) closeModal();
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !el.modal.hidden) closeModal();
+    });
+
+    el.composer.addEventListener('submit', function (event) {
+      event.preventDefault();
+      sendCurrent();
+    });
+
+    el.input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        sendCurrent();
+      }
+    });
+
+    el.input.addEventListener('input', autoGrow);
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) doRefresh();
+    });
+
+    el.btnBack.addEventListener('click', function () {
+      document.body.classList.remove('chat-open');
+    });
+
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 820) document.body.classList.remove('chat-open');
+    });
+  }
+
+  function init() {
+    cacheElements();
+    loadSettings();
+
+    el.autoRefresh.checked = state.autoRefresh;
+    el.keepLogin.checked = true;
+    bindEvents();
+    renderAll();
+
+    if (!cryptoReady()) {
+      el.connState.classList.remove('on', 'off');
+      el.connState.textContent = '로그인이 필요합니다';
+      showGate();
+      showLoginError('이 브라우저에서는 보안 저장소(Web Crypto)를 사용할 수 없습니다. https 주소로 접속해 주세요.');
+      return;
+    }
+
+    var saved = restoreSession();
+    if (saved) {
+      state.url = saved.url;
+      state.secret = saved.secret;
+      hideGate();
+      doRefresh();
+      startTimer();
+      return;
+    }
+
+    el.connState.textContent = '로그인이 필요합니다';
+    showGate();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
