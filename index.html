@@ -403,6 +403,20 @@
 
   .leave-btn:hover { background: rgba(255, 107, 107, 0.18); }
 
+  .rename-btn {
+    flex: 0 0 auto;
+    padding: 6px 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .rename-btn:hover { background: var(--panel-2); color: var(--text); }
+
   .room-leave {
     flex: 0 0 auto;
     display: inline-grid;
@@ -924,6 +938,7 @@
         <h2 id="chatTitle">방을 선택하세요</h2>
         <p id="chatSub">왼쪽 목록에서 대화를 고르면 내역이 표시됩니다</p>
       </div>
+      <button class="rename-btn" id="btnRenameRoom" type="button" title="대시보드에 표시할 방 이름 바꾸기" hidden>이름 변경</button>
       <button class="leave-btn" id="btnLeaveRoom" type="button" title="대시보드 목록에서만 나가기" hidden>방 나가기</button>
     </header>
 
@@ -1019,6 +1034,7 @@
     outbox: [],
     lastRead: {},
     hiddenRooms: {},
+    roomAliases: {},
     search: '',
     roomFilter: 'all',
     loading: false,
@@ -1038,6 +1054,30 @@
 
   function roomKey(name) {
     return String(name == null ? '' : name).replace(/\s+/g, '').toLowerCase();
+  }
+
+  function aliasOf(key) {
+    var aliases = state.roomAliases;
+    if (!aliases || !Object.prototype.hasOwnProperty.call(aliases, key)) return '';
+    return typeof aliases[key] === 'string' ? aliases[key] : '';
+  }
+
+  // 표시용 이름: 별명이 있으면 별명, 없으면 원래 방 이름.
+  // 서버로 보내는 room 값은 절대 바꾸지 않는다(apiEnqueue 는 room.room 을 쓴다).
+  function displayRoomName(roomOrKey) {
+    var room = (roomOrKey && typeof roomOrKey === 'object') ? roomOrKey : null;
+    var key = room
+      ? (room.roomKey || roomKey(room.room))
+      : String(roomOrKey == null ? '' : roomOrKey);
+    if (!room) {
+      room = findRoom(key);
+      if (!room) { room = findRoom(roomKey(key)); }
+    }
+    var original = room ? String(room.room || '') : '';
+    var alias = aliasOf(key);
+    if (alias) return alias;
+    if (original) return original;
+    return (roomOrKey && typeof roomOrKey === 'object') ? '' : String(roomOrKey == null ? '' : roomOrKey);
   }
 
   function toQuery(params) {
@@ -1321,7 +1361,12 @@
 
     try { localStorage.removeItem(AUTH_KEY); } catch (err) { /* 무시 */ }
 
-    var payload = { autoRefresh: state.autoRefresh, lastRead: state.lastRead, hiddenRooms: state.hiddenRooms };
+    var payload = {
+      autoRefresh: state.autoRefresh,
+      lastRead: state.lastRead,
+      hiddenRooms: state.hiddenRooms,
+      roomAliases: state.roomAliases
+    };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (err) { /* 무시 */ }
 
     el.loginId.value = '';
@@ -1342,7 +1387,8 @@
       var payload = {
         autoRefresh: state.autoRefresh,
         lastRead: state.lastRead,
-        hiddenRooms: state.hiddenRooms
+        hiddenRooms: state.hiddenRooms,
+        roomAliases: state.roomAliases
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (err) {
@@ -1366,6 +1412,7 @@
       state.autoRefresh = data.autoRefresh !== false;
       state.lastRead = data.lastRead && typeof data.lastRead === 'object' ? data.lastRead : {};
       state.hiddenRooms = data.hiddenRooms && typeof data.hiddenRooms === 'object' ? data.hiddenRooms : {};
+      state.roomAliases = data.roomAliases && typeof data.roomAliases === 'object' ? data.roomAliases : {};
     } catch (err) {
       // 깨진 값은 무시
     }
@@ -1715,6 +1762,30 @@
     toast('대시보드에서 방을 나갔습니다');
   }
 
+  function renameActiveRoom() {
+    var key = state.activeKey;
+    if (!key) return;
+
+    var currentAlias = aliasOf(key);
+    var answer = window.prompt(
+      '대시보드에 표시할 방 이름을 입력하세요.\n(비우고 확인하면 원래 이름으로 돌아갑니다)',
+      currentAlias
+    );
+    if (answer === null) return;
+
+    var next = String(answer).replace(/\s+/g, ' ').trim();
+    if (next) {
+      state.roomAliases[key] = next;
+    } else {
+      delete state.roomAliases[key];
+    }
+
+    saveSettings();
+    renderRooms();
+    renderChat();
+    toast('방 이름을 변경했습니다');
+  }
+
   function restoreHiddenRooms() {
     state.hiddenRooms = {};
     saveSettings();
@@ -1767,7 +1838,11 @@
 
       if (state.roomFilter === 'direct' && isGroup) continue;
       if (state.roomFilter === 'group' && !isGroup) continue;
-      if (keyword && name.toLowerCase().indexOf(keyword) === -1) continue;
+      if (keyword) {
+        var searchName = name.toLowerCase();
+        var searchAlias = displayRoomName(room).toLowerCase();
+        if (searchName.indexOf(keyword) === -1 && searchAlias.indexOf(keyword) === -1) continue;
+      }
 
       shown++;
       list.appendChild(roomNode(room));
@@ -1805,7 +1880,7 @@
     var avatar = document.createElement('div');
     avatar.className = 'avatar';
     avatar.style.background = 'hsl(' + hashHue(room.room) + ', 62%, 62%)';
-    avatar.textContent = initialOf(room.room);
+    avatar.textContent = initialOf(displayRoomName(room));
 
     var main = document.createElement('div');
     main.className = 'room-main';
@@ -1815,7 +1890,7 @@
 
     var nameNode = document.createElement('span');
     nameNode.className = 'room-name';
-    nameNode.textContent = room.room;
+    nameNode.textContent = displayRoomName(room);
 
     var typeNode = document.createElement('span');
     typeNode.className = 'room-type' + (room.isGroupChat ? ' group' : '');
@@ -1852,7 +1927,7 @@
     leaveIcon.type = 'button';
     leaveIcon.className = 'room-leave';
     leaveIcon.title = '대시보드에서 방 나가기';
-    leaveIcon.setAttribute('aria-label', room.room + ' 방 나가기');
+    leaveIcon.setAttribute('aria-label', displayRoomName(room) + ' 방 나가기');
     leaveIcon.textContent = '✕';
     leaveIcon.addEventListener('click', function (event) {
       event.stopPropagation();
@@ -1921,6 +1996,7 @@
       el.chatTitle.textContent = '방을 선택하세요';
       el.chatSub.textContent = '왼쪽 목록에서 대화를 고르면 내역이 표시됩니다';
       if (el.btnLeaveRoom) el.btnLeaveRoom.hidden = true;
+      if (el.btnRenameRoom) el.btnRenameRoom.hidden = true;
       box.innerHTML = '<div class="empty"><div><strong>아직 대화를 고르지 않았습니다</strong>' +
         '왼쪽에서 방을 선택하면 받은 메시지와 보낸 답장이 보입니다.</div></div>';
       el.btnSend.disabled = true;
@@ -1930,11 +2006,12 @@
     var room = findRoom(state.activeKey);
     var items = chatItems(state.activeKey);
 
-    el.chatTitle.textContent = room ? room.room : '(알 수 없는 방)';
+    el.chatTitle.textContent = room ? displayRoomName(room) : '(알 수 없는 방)';
     el.chatSub.textContent = items.length
       ? items.length + '개 메시지 · ' + (room && room.isGroupChat ? '단체방' : '개인방')
       : '주고받은 메시지가 없습니다';
     if (el.btnLeaveRoom) el.btnLeaveRoom.hidden = false;
+    if (el.btnRenameRoom) el.btnRenameRoom.hidden = false;
     el.btnSend.disabled = false;
 
     var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -2183,6 +2260,7 @@
     el.chatTitle = $('chatTitle');
     el.chatSub = $('chatSub');
     el.btnLeaveRoom = $('btnLeaveRoom');
+    el.btnRenameRoom = $('btnRenameRoom');
     el.composer = $('composer');
     el.input = $('input');
     el.btnSend = $('btnSend');
@@ -2248,6 +2326,10 @@
       el.btnLeaveRoom.addEventListener('click', function () {
         if (state.activeKey) leaveRoom(state.activeKey);
       });
+    }
+
+    if (el.btnRenameRoom) {
+      el.btnRenameRoom.addEventListener('click', renameActiveRoom);
     }
 
     if (el.btnRestoreRooms) {
